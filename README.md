@@ -5,6 +5,8 @@ Click the button while in an AI chat interface and it goes through your past ses
 
 **Install:** open https://honzajavorek.github.io/flush-ai/ and drag the button to your bookmarks bar.
 
+**Extension (Chrome), if you prefer it over the bookmarklet:** download [flush-ai-extension.zip](https://honzajavorek.github.io/flush-ai/flush-ai-extension.zip) and unzip it, or build it yourself with `npm install && npm run build` (the folder is `dist/extension`). Then open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the folder. Pin the icon, or set a shortcut at `chrome://extensions/shortcuts`. After rebuilding, click the reload icon on the extension's card. Don't delete the folder while the extension is in use.
+
 ## How it works
 
 - Runs in the page and uses the chat's own internal API with your logged-in session.

@@ -102,20 +102,14 @@ function getClaudeCodeSessionKey(id) {
 }
 
 /**
- * Reads IDs of the Claude Code sessions pinned in the sidebar.
- * @param {string} orgId
- * @returns {Promise<Set<string>>}
+ * Tells whether a Claude Code session is pinned in the sidebar, which the API marks with a `ui:pinned` tag.
+ * @param {{ id: string, tags?: unknown }} session
+ * @returns {boolean}
  */
-async function getPinnedClaudeCodeSessionIds(orgId) {
-  const response = await fetch(`/api/claude_code/organizations/${orgId}/user_settings`);
-  if (!response.ok) throw new Error(`Could not read pinned sessions (HTTP ${response.status})`);
-  const entries = (await response.json()).content?.entries;
-  if (!entries || typeof entries !== 'object') throw new Error('Could not read pinned sessions (unexpected format)');
-  const entry = entries['ccd/dframe-starred-code'];
-  if (entry === undefined) return new Set();
-  const starredIds = JSON.parse(entry).state?.starredIds;
-  if (!Array.isArray(starredIds)) throw new Error('Could not read pinned sessions (unexpected format)');
-  return new Set(starredIds.map(getClaudeCodeSessionKey));
+function isClaudeCodeSessionPinned(session) {
+  // Fails rather than guessing, so pinned sessions never get deleted by accident if the API changes
+  if (!Array.isArray(session.tags)) throw new Error(`Could not read pinned state of session ${session.id} (no tags)`);
+  return session.tags.includes('ui:pinned');
 }
 
 /**
@@ -124,9 +118,6 @@ async function getPinnedClaudeCodeSessionIds(orgId) {
  */
 async function flushClaudeCode(orgId) {
   alert('Starting – collecting Claude Code sessions…');
-
-  // Fails rather than returning nothing, so pinned sessions never get deleted by accident
-  const pinnedIds = await getPinnedClaudeCodeSessionIds(orgId);
 
   const headers = {
     'anthropic-beta': 'ccr-byoc-2025-07-29',
@@ -151,14 +142,13 @@ async function flushClaudeCode(orgId) {
   }
 
   const allSessions = [...sessions.values()];
-  const toDelete = allSessions.filter((session) => !pinnedIds.has(getClaudeCodeSessionKey(session.id)));
+  const toDelete = allSessions.filter((session) => !isClaudeCodeSessionPinned(session));
   const skipped = allSessions.length - toDelete.length;
   if (!toDelete.length) {
     alert(`Nothing to delete (found ${allSessions.length})`);
     return;
   }
-  // Shows both counts, so it's visible when pinned sessions fail to match the listed ones
-  if (!confirm(`Delete ${toDelete.length} Claude Code sessions?\nSkipping ${skipped} pinned (${pinnedIds.size} pinned in settings).\n\nThis cannot be undone.`)) {
+  if (!confirm(`Delete ${toDelete.length} Claude Code sessions?\nSkipping ${skipped} pinned.\n\nThis cannot be undone.`)) {
     return;
   }
 
